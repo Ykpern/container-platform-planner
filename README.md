@@ -8,20 +8,25 @@ Deployment manifests describe what should run, while placement determines where 
 
 The manifest builder validates application identifiers, ports and replica counts and creates deployment-like records. The placement model sorts replica groups and assigns them to simulated nodes with two slots, preferring lower same-application occupancy among available nodes.
 
+### Simulated replica placement
+
+The placement algorithm attempts to distribute replicas across nodes that have free slots, preferring lower same-application occupancy within those nodes.
+
 ```mermaid
 flowchart TD
-    A["Application images ports and replicas"]
-    B["Generate deployment manifests"]
-    C["Simulate replica placement"]
-    D["Manifest and capacity report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Application replica requirements"] --> B["Order applications by replica count"]
+    B --> C["Select next replica"]
+    C --> D["Find existing nodes with free capacity"]
+    D --> E{"A node has a free slot?"}
+    E -->|No| F["Create a simulated node"]
+    E -->|Yes| G["Rank eligible nodes by same-app count and load"]
+    F --> H["Place replica"]
+    G --> H
+    H --> I{"Replicas remain?"}
+    I -->|Yes| C
+    I -->|No| J["Calculate remaining slots per node"]
+    J --> K["Placement and total replica report"]
 ```
-
-The two branches use the same input. `bin_packing.py` contributes its own findings to the report assembled by `deployment_report.py`, so the results can be inspected side by side.
 
 ## Getting started
 
